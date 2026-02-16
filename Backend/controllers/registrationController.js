@@ -38,10 +38,10 @@ exports.registerForEvent = async (req, res) => {
 
     // Check if registration is open
     if (!event.registration_open) {
-      return res.status(400).json({ 
-        error: event.current_registrations >= event.registration_limit 
-          ? 'Event is full' 
-          : 'Registration is closed for this event' 
+      return res.status(400).json({
+        error: event.current_registrations >= event.registration_limit
+          ? 'Event is full'
+          : 'Registration is closed for this event'
       });
     }
 
@@ -52,7 +52,7 @@ exports.registerForEvent = async (req, res) => {
     });
 
     if (existingRegistration) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         error: 'You are already registered for this event',
         status: existingRegistration.status
       });
@@ -61,14 +61,14 @@ exports.registerForEvent = async (req, res) => {
     // Handle payment for paid events
     if (event.price > 0) {
       if (!stripe) {
-        return res.status(500).json({ 
-          error: 'Payment processing is temporarily unavailable. Please try again later or contact administrator.' 
+        return res.status(500).json({
+          error: 'Payment processing is temporarily unavailable. Please try again later or contact administrator.'
         });
       }
 
       try {
         const frontendBase = process.env.FRONTEND_URL || 'http://localhost:5173';
-        
+
         // Validate required data for Stripe session
         if (!event.title || !event._id) {
           throw new Error('Event data incomplete for payment processing');
@@ -83,7 +83,7 @@ exports.registerForEvent = async (req, res) => {
               product_data: {
                 name: event.title,
                 description: `Registration for ${event.title} at ${event.college_name || 'Campus Event'}`,
-                images: event.image ? [`${frontendBase}/api/events/uploads/${path.basename(event.image)}`] : []
+                images: event.image ? [event.image] : []
               },
               unit_amount: Math.round(event.price * 100), // Convert to paise (smallest currency unit)
             },
@@ -119,7 +119,7 @@ exports.registerForEvent = async (req, res) => {
 
         // Return more specific error messages based on Stripe error type
         let errorMessage = 'Failed to create payment session.';
-        
+
         if (stripeError.type === 'StripeInvalidRequestError') {
           if (stripeError.param) {
             errorMessage = `Invalid payment parameter: ${stripeError.param}. Please contact support.`;
@@ -136,7 +136,7 @@ exports.registerForEvent = async (req, res) => {
           errorMessage = 'Too many requests. Please try again later.';
         }
 
-        return res.status(500).json({ 
+        return res.status(500).json({
           error: errorMessage,
           details: process.env.NODE_ENV === 'development' ? {
             type: stripeError.type,
@@ -168,12 +168,12 @@ exports.registerForEvent = async (req, res) => {
 
   } catch (error) {
     console.error('Registration error:', error);
-    
+
     if (error.code === 11000) { // MongoDB duplicate key error
       return res.status(400).json({ error: 'You are already registered for this event' });
     }
-    
-    res.status(500).json({ 
+
+    res.status(500).json({
       error: error.message || 'Failed to register for event',
       details: process.env.NODE_ENV === 'development' ? error.stack : undefined
     });
@@ -187,28 +187,28 @@ exports.verifyPaymentAndCreateRegistration = async (req, res) => {
     const userId = req.user.id;
 
     if (!sessionId) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Session ID is required' 
+      return res.status(400).json({
+        success: false,
+        error: 'Session ID is required'
       });
     }
 
     if (!stripe) {
       console.error('Stripe not initialized');
-      return res.status(500).json({ 
-        success: false, 
-        error: 'Payment service not configured' 
+      return res.status(500).json({
+        success: false,
+        error: 'Payment service not configured'
       });
     }
 
     // Retrieve the session from Stripe
     const session = await stripe.checkout.sessions.retrieve(sessionId);
-    
+
     if (session.payment_status !== 'paid') {
-      return res.status(400).json({ 
-        success: false, 
+      return res.status(400).json({
+        success: false,
         error: 'Payment not completed',
-        payment_status: session.payment_status 
+        payment_status: session.payment_status
       });
     }
 
@@ -216,25 +216,25 @@ exports.verifyPaymentAndCreateRegistration = async (req, res) => {
 
     if (!eventId) {
       console.error('Event ID not found in session metadata:', session.metadata);
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Event ID not found in session metadata' 
+      return res.status(400).json({
+        success: false,
+        error: 'Event ID not found in session metadata'
       });
     }
 
     // Check if event exists
     const event = await Event.findById(eventId);
     if (!event) {
-      return res.status(404).json({ 
-        success: false, 
-        error: 'Event not found' 
+      return res.status(404).json({
+        success: false,
+        error: 'Event not found'
       });
     }
 
     // Check if registration already exists
-    let registration = await Registration.findOne({ 
-      event_id: eventId, 
-      user_id: userId 
+    let registration = await Registration.findOne({
+      event_id: eventId,
+      user_id: userId
     });
 
     if (!registration) {
@@ -256,7 +256,7 @@ exports.verifyPaymentAndCreateRegistration = async (req, res) => {
     res.status(200).json({
       success: true,
       message: 'Payment verified and registration created successfully',
-      data: { 
+      data: {
         registration: {
           _id: registration._id,
           status: registration.status,
@@ -269,9 +269,9 @@ exports.verifyPaymentAndCreateRegistration = async (req, res) => {
 
   } catch (error) {
     console.error('Error verifying payment and creating registration:', error);
-    
-    res.status(500).json({ 
-      success: false, 
+
+    res.status(500).json({
+      success: false,
       error: 'Failed to verify payment',
       message: error.message,
       details: process.env.NODE_ENV === 'development' ? error.stack : undefined
@@ -345,8 +345,8 @@ exports.getEventRegistrations = async (req, res) => {
       return res.status(404).json({ error: 'Event not found' });
     }
 
-    const isAuthorized = event.created_by.toString() === req.user.id || 
-                        ['college_admin', 'super_admin'].includes(req.user.role);
+    const isAuthorized = event.created_by.toString() === req.user.id ||
+      ['college_admin', 'super_admin'].includes(req.user.role);
 
     if (!isAuthorized) {
       return res.status(403).json({ error: 'Not authorized to view registrations' });
@@ -384,11 +384,11 @@ exports.getAllRegistrations = async (req, res) => {
       // College admin: only get registrations for events they created
       registrations = await Registration.find()
         .populate({
-          path: 'user_id', 
+          path: 'user_id',
           select: 'name email college'
         })
         .populate({
-          path: 'event_id', 
+          path: 'event_id',
           select: 'title category college_name created_by',
           populate: {
             path: 'created_by',
@@ -404,11 +404,11 @@ exports.getAllRegistrations = async (req, res) => {
       // Super admin: get all registrations
       registrations = await Registration.find()
         .populate({
-          path: 'user_id', 
+          path: 'user_id',
           select: 'name email college'
         })
         .populate({
-          path: 'event_id', 
+          path: 'event_id',
           select: 'title category college_name created_by',
           populate: {
             path: 'created_by',
@@ -419,7 +419,7 @@ exports.getAllRegistrations = async (req, res) => {
     }
 
     // Filter out registrations where user has been deleted
-    const validRegistrations = registrations.filter(reg => 
+    const validRegistrations = registrations.filter(reg =>
       reg.user_id !== null && reg.event_id !== null
     );
 
@@ -462,21 +462,21 @@ exports.updateRegistrationStatus = async (req, res) => {
     const registration = await Registration.findById(registrationId)
       .populate('event_id')
       .populate('user_id', 'name email');
-    
+
     if (!registration) {
       return res.status(404).json({ error: 'Registration not found' });
     }
 
     // Check if user is authorized (event creator or admin)
-    const isAuthorized = registration.event_id.created_by.toString() === req.user.id || 
-                        ['college_admin', 'super_admin'].includes(req.user.role);
+    const isAuthorized = registration.event_id.created_by.toString() === req.user.id ||
+      ['college_admin', 'super_admin'].includes(req.user.role);
 
     if (!isAuthorized) {
       return res.status(403).json({ error: 'Not authorized to update registration' });
     }
 
     const oldStatus = registration.status;
-    
+
     // Handle registration count changes based on status transitions
     if (oldStatus !== status) {
       // Pending -> Approved: Increment count
@@ -525,7 +525,7 @@ exports.updateRegistrationStatus = async (req, res) => {
       const { createNotification } = require('./notificationController');
       let message = '';
       let notificationType = '';
-      
+
       if (status === 'approved') {
         message = `Your registration for "${registration.event_id.title}" has been approved! See you at the event.`;
         notificationType = 'registration_approved';
@@ -533,7 +533,7 @@ exports.updateRegistrationStatus = async (req, res) => {
         message = `Your registration for "${registration.event_id.title}" was not approved.`;
         notificationType = 'registration_rejected';
       }
-      
+
       if (message) {
         await createNotification(
           registration.user_id._id,
@@ -557,7 +557,7 @@ exports.updateRegistrationStatus = async (req, res) => {
           registration.event_id,
           registration
         );
-        
+
         if (!emailResult.success) {
           console.log('Ticket approval email not sent:', emailResult.message || emailResult.error);
         }
@@ -574,7 +574,7 @@ exports.updateRegistrationStatus = async (req, res) => {
           registration.event_id,
           req.body.reason || ''
         );
-        
+
         if (emailResult.success) {
           console.log('Rejection email sent successfully');
         }
@@ -600,14 +600,14 @@ exports.updateRegistrationStatus = async (req, res) => {
 exports.exportRegistrationsToExcel = async (req, res) => {
   try {
     const { eventId } = req.query; // Optional: filter by specific event
-    
+
     // Check if user is admin
     if (!['college_admin', 'super_admin'].includes(req.user.role)) {
       return res.status(403).json({ error: 'Admin access required' });
     }
 
     let registrationFilter = {};
-    
+
     // Role-based filtering
     if (req.user.role === 'college_admin') {
       // Get events created by this admin
@@ -615,7 +615,7 @@ exports.exportRegistrationsToExcel = async (req, res) => {
       const adminEventIds = adminEvents.map(event => event._id);
       registrationFilter.event_id = { $in: adminEventIds };
     }
-    
+
     // If specific event requested
     if (eventId) {
       registrationFilter.event_id = eventId;
@@ -634,7 +634,7 @@ exports.exportRegistrationsToExcel = async (req, res) => {
       .sort({ timestamp: -1 });
 
     // Filter out null references
-    const validRegistrations = registrations.filter(reg => 
+    const validRegistrations = registrations.filter(reg =>
       reg.user_id !== null && reg.event_id !== null
     );
 
@@ -655,7 +655,7 @@ exports.exportRegistrationsToExcel = async (req, res) => {
       'Registration Fee': reg.event_id.price === 0 ? 'Free' : `₹${reg.event_id.price}`,
       'Registration Status': reg.status.toUpperCase(),
       'Ticket Available': reg.status === 'approved' ? 'YES' : 'NO',
-      'Ticket Download Link': reg.status === 'approved' 
+      'Ticket Download Link': reg.status === 'approved'
         ? `${process.env.FRONTEND_URL || 'http://localhost:5173'}/api/tickets/${reg._id}`
         : 'N/A',
       'Registration Date': new Date(reg.timestamp).toLocaleDateString('en-US'),
@@ -698,7 +698,7 @@ exports.exportRegistrationsToExcel = async (req, res) => {
       { wch: 15 }, // Event Capacity
       { wch: 40 }  // QR Code Data
     ];
-    
+
     worksheet['!cols'] = columnWidths;
 
     // Add worksheet to workbook
@@ -719,10 +719,10 @@ exports.exportRegistrationsToExcel = async (req, res) => {
 
   } catch (error) {
     console.error('Excel export error:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       error: 'Failed to export registrations to Excel',
-      message: error.message 
+      message: error.message
     });
   }
 };

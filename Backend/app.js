@@ -23,7 +23,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Serve static files from uploads directory
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Serve static files from uploads directory - REMOVED for cloud storage
+// app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Connect to Database
 const startDb = async () => {
