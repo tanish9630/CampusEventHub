@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  Calendar, Clock, MapPin, Users, DollarSign, Star, X, Check, 
+import {
+  Calendar, Clock, MapPin, Users, DollarSign, Star, X, Check,
   CheckCircle, XCircle, AlertCircle, Building, Tag, Loader, ArrowLeft,
   Share2, Bookmark
 } from 'lucide-react';
@@ -60,7 +60,7 @@ const RegistrationModal = ({ event, onConfirm, onCancel, isLoading }) => {
               <p className="font-bold text-gray-900 truncate">{event.title}</p>
             </div>
           </div>
-          
+
           <div className="grid grid-cols-2 gap-4">
             <div className="flex items-center">
               <Calendar className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
@@ -79,7 +79,7 @@ const RegistrationModal = ({ event, onConfirm, onCancel, isLoading }) => {
               </div>
             </div>
           </div>
-          
+
           {event.price > 0 && (
             <div className="bg-white rounded-lg p-4 border border-blue-100">
               <div className="flex items-center justify-between">
@@ -139,13 +139,13 @@ export const EventRegistrationPage = () => {
     const query = new URLSearchParams(window.location.search);
     if (query.get('payment_success')) {
       const sessionId = query.get('session_id');
-      
+
       if (sessionId) {
         setToast({ message: "Payment successful! Verifying registration...", type: 'success' });
-        
+
         // Clean up URL first
         window.history.replaceState({}, document.title, window.location.pathname);
-        
+
         // Verify payment and create/update registration
         verifyPaymentRegistration(sessionId);
       } else {
@@ -198,7 +198,7 @@ export const EventRegistrationPage = () => {
           'Authorization': `Bearer ${token}`
         }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         if (data.success) {
@@ -237,7 +237,7 @@ export const EventRegistrationPage = () => {
       });
 
       const data = await response.json();
-      
+
       if (response.ok && data.success) {
         // If paid event, redirect to Stripe Checkout
         if (data.paymentUrl) {
@@ -280,11 +280,11 @@ export const EventRegistrationPage = () => {
         const data = await response.json();
         if (data.success) {
           setRegistrationStatus('pending');
-          setToast({ 
-            message: "Payment successful! Your registration is now pending admin approval.", 
-            type: 'success' 
+          setToast({
+            message: "Payment successful! Your registration is now pending admin approval.",
+            type: 'success'
           });
-          
+
           // Force refresh the registration status after a short delay
           setTimeout(() => {
             checkRegistrationStatus();
@@ -293,16 +293,16 @@ export const EventRegistrationPage = () => {
       } else {
         const errorData = await response.json();
         console.error('Payment verification failed:', errorData);
-        setToast({ 
-          message: "Payment verification failed. Please contact support.", 
-          type: 'error' 
+        setToast({
+          message: "Payment verification failed. Please contact support.",
+          type: 'error'
         });
       }
     } catch (error) {
       console.error('Error verifying payment registration:', error);
-      setToast({ 
-        message: "Error verifying payment. Please contact support.", 
-        type: 'error' 
+      setToast({
+        message: "Error verifying payment. Please contact support.",
+        type: 'error'
       });
     }
   };
@@ -370,7 +370,7 @@ export const EventRegistrationPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
       {toast && <Toast {...toast} onClose={() => setToast(null)} />}
-      
+
       {/* Navigation Bar - Matching your app's style */}
       <nav className="bg-white/80 backdrop-blur-md border-b border-gray-200/50 shadow-sm sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -431,13 +431,15 @@ export const EventRegistrationPage = () => {
             {/* Hero Image Card */}
             <div className="bg-white rounded-xl overflow-hidden shadow-lg border border-gray-100">
               <div className="relative aspect-[16/9] group">
-                <img 
-                  src={event.image ? `${ASSETS_BASE_URL}${event.image}` : 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=800&auto=format&fit=crop'}
-                  alt={event.title} 
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
+                <img
+                  src={event.image
+                    ? (event.image.startsWith('http') ? event.image : `${ASSETS_BASE_URL}${event.image}`)
+                    : 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=800&auto=format&fit=crop'}
+                  alt={event.title}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
-                
+
                 {/* Category Badge */}
                 <div className="absolute top-4 left-4">
                   <span className="px-3 py-1 bg-white/95 backdrop-blur-sm text-gray-900 text-sm font-semibold rounded-full shadow-lg capitalize">
@@ -445,7 +447,7 @@ export const EventRegistrationPage = () => {
                   </span>
                 </div>
 
-              
+
 
                 {/* Title Overlay */}
                 <div className="absolute bottom-0 left-0 right-0 p-6">
@@ -489,17 +491,17 @@ export const EventRegistrationPage = () => {
                   <div className="min-w-0">
                     <p className="text-xs text-gray-500 font-medium mb-1">Date</p>
                     <p className="font-bold text-gray-900">
-                      {new Date(event.start_date).toLocaleDateString('en-US', { 
-                        month: 'long', 
-                        day: 'numeric', 
-                        year: 'numeric' 
+                      {new Date(event.start_date).toLocaleDateString('en-US', {
+                        month: 'long',
+                        day: 'numeric',
+                        year: 'numeric'
                       })}
                     </p>
                     {event.end_date !== event.start_date && (
                       <p className="text-sm text-gray-600">
-                        to {new Date(event.end_date).toLocaleDateString('en-US', { 
-                          month: 'long', 
-                          day: 'numeric' 
+                        to {new Date(event.end_date).toLocaleDateString('en-US', {
+                          month: 'long',
+                          day: 'numeric'
                         })}
                       </p>
                     )}
@@ -542,7 +544,7 @@ export const EventRegistrationPage = () => {
                       {event.current_registrations} / {event.registration_limit} registered
                     </p>
                     <div className="mt-2 w-full bg-gray-200 rounded-full h-2">
-                      <div 
+                      <div
                         className="bg-gradient-to-r from-orange-500 to-red-500 h-2 rounded-full transition-all duration-500"
                         style={{ width: `${Math.min((event.current_registrations / event.registration_limit) * 100, 100)}%` }}
                       ></div>
@@ -568,11 +570,10 @@ export const EventRegistrationPage = () => {
               <button
                 onClick={buttonConfig.onClick}
                 disabled={buttonConfig.disabled || isFull}
-                className={`w-full py-4 px-6 rounded-lg font-bold text-base transition-all transform hover:scale-105 flex items-center justify-center mb-6 ${
-                  isFull 
-                    ? 'bg-gray-300 text-gray-600 cursor-not-allowed' 
+                className={`w-full py-4 px-6 rounded-lg font-bold text-base transition-all transform hover:scale-105 flex items-center justify-center mb-6 ${isFull
+                    ? 'bg-gray-300 text-gray-600 cursor-not-allowed'
                     : buttonConfig.className
-                }`}
+                  }`}
               >
                 <ButtonIcon className="w-5 h-5 mr-2" />
                 {isFull ? 'Event Full' : buttonConfig.text}
@@ -632,8 +633,8 @@ export const EventRegistrationPage = () => {
             <div className="w-1 h-8 bg-gradient-to-b from-blue-600 to-indigo-600 rounded-full mr-3"></div>
             What Students Are Saying
           </h2>
-          <ReviewSection 
-            eventId={eventId} 
+          <ReviewSection
+            eventId={eventId}
             currentUserId={currentUser?.id}
             showForm={true}
           />
