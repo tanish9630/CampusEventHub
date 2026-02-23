@@ -29,7 +29,7 @@ const ProtectedRoute = ({ children }) => {
 
 // Admin-only Route Component
 const AdminRoute = ({ children }) => {
-  const { hasRole, loading, isAuthenticated } = useAuth();
+  const { hasRole, currentUser, loading, isAuthenticated } = useAuth();
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
@@ -40,7 +40,11 @@ const AdminRoute = ({ children }) => {
   }
 
   if (!hasRole(['college_admin', 'super_admin'])) {
-    return <Navigate to="/student/dashboard" replace />;
+    if (currentUser?.role === 'student') {
+      return <Navigate to="/student/dashboard" replace />;
+    }
+    // Fallback logic to prevent infinite redirect loops on malformed user objects
+    return <Navigate to="/login" replace />;
   }
 
   return children;
@@ -62,8 +66,11 @@ const StudentRoute = ({ children }) => {
     // Redirect based on admin type
     if (currentUser?.role === 'super_admin') {
       return <Navigate to="/super-admin/dashboard" replace />;
+    } else if (currentUser?.role === 'college_admin') {
+      return <Navigate to="/admin/dashboard" replace />;
     }
-    return <Navigate to="/admin/dashboard" replace />;
+    // Fallback logic to prevent infinite redirect loops on malformed user objects
+    return <Navigate to="/login" replace />;
   }
 
   return children;
@@ -97,8 +104,10 @@ const AppRoutes = () => {
                   <Navigate to="/student/dashboard" replace />
                 ) : currentUser.role === 'super_admin' ? (
                   <Navigate to="/super-admin/dashboard" replace />
-                ) : (
+                ) : currentUser.role === 'college_admin' ? (
                   <Navigate to="/admin/dashboard" replace />
+                ) : (
+                  <Navigate to="/login" replace />
                 )
               ) : (
                 <LandingPage />
